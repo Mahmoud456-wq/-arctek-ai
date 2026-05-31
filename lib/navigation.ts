@@ -10,6 +10,7 @@ import {
   BarChart3,
   Calendar,
   Settings,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react"
 
@@ -30,6 +31,7 @@ export const primaryNav: NavItem[] = [
 ]
 
 export const moreMenuNav: NavItem[] = [
+  { id: "aria", label: "ARIA Coach", icon: Sparkles, href: "/aria" },
   { id: "notes", label: "Notes", icon: NotebookPen, href: "/notes" },
   { id: "journal", label: "Journal", icon: BookOpen, href: "/journal" },
   { id: "analytics", label: "Analytics", icon: BarChart3, href: "/analytics" },
