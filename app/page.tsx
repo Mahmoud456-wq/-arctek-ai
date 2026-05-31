@@ -9,6 +9,7 @@ import { MoreMenu } from "@/components/more-menu"
 import { EmptyState } from "@/components/empty-state"
 import { ErrorBoundary } from "@/components/error-boundary"
 import { HomeDashboard } from "@/components/home-dashboard"
+import { TasksScreen } from "@/components/tasks-screen"
 import { primaryNav } from "@/lib/navigation"
 import { toast } from "sonner"
 
@@ -47,6 +48,8 @@ export default function Page() {
             >
               {activeTab === "home" ? (
                 <HomeDashboard userName={USER.name} />
+              ) : activeTab === "tasks" ? (
+                <TasksScreen />
               ) : (
                 <TabPlaceholder id={activeTab} />
               )}
