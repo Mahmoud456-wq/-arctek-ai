@@ -11,6 +11,7 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { HomeDashboard } from "@/components/home-dashboard"
 import { TasksScreen } from "@/components/tasks-screen"
 import { HabitsScreen } from "@/components/habits-screen"
+import { SleepScreen } from "@/components/sleep-screen"
 import { primaryNav } from "@/lib/navigation"
 import { toast } from "sonner"
 
@@ -53,6 +54,8 @@ export default function Page() {
                 <TasksScreen />
               ) : activeTab === "habits" ? (
                 <HabitsScreen />
+              ) : activeTab === "sleep" ? (
+                <SleepScreen />
               ) : (
                 <TabPlaceholder id={activeTab} />
               )}
