@@ -1,10 +1,13 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
+import { useRouter } from "next/navigation"
 import { LogOut, ChevronRight, X } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { moreMenuNav } from "@/lib/navigation"
 import { toast } from "sonner"
+
+const LIVE_ROUTES = new Set(["/notes", "/journal"])
 
 type MoreMenuProps = {
   open: boolean
@@ -14,6 +17,7 @@ type MoreMenuProps = {
 }
 
 export function MoreMenu({ open, onClose, userName, userEmail }: MoreMenuProps) {
+  const router = useRouter()
   return (
     <AnimatePresence>
       {open && (
@@ -70,7 +74,11 @@ export function MoreMenu({ open, onClose, userName, userEmail }: MoreMenuProps) 
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.08 + i * 0.05 }}
                     onClick={() => {
-                      toast(`${item.label} coming soon`)
+                      if (LIVE_ROUTES.has(item.href)) {
+                        router.push(item.href)
+                      } else {
+                        toast(`${item.label} coming soon`)
+                      }
                       onClose()
                     }}
                     className="group flex items-center justify-between rounded-xl border border-transparent px-3 py-3 text-left transition-colors hover:border-white/8 hover:bg-secondary/60"
