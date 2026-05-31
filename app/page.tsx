@@ -12,6 +12,7 @@ import { HomeDashboard } from "@/components/home-dashboard"
 import { TasksScreen } from "@/components/tasks-screen"
 import { HabitsScreen } from "@/components/habits-screen"
 import { SleepScreen } from "@/components/sleep-screen"
+import { FocusScreen } from "@/components/focus-screen"
 import { primaryNav } from "@/lib/navigation"
 import { toast } from "sonner"
 
@@ -56,6 +57,8 @@ export default function Page() {
                 <HabitsScreen />
               ) : activeTab === "sleep" ? (
                 <SleepScreen />
+              ) : activeTab === "focus" ? (
+                <FocusScreen />
               ) : (
                 <TabPlaceholder id={activeTab} />
               )}
