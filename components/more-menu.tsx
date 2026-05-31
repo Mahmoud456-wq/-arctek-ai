@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { moreMenuNav } from "@/lib/navigation"
 import { toast } from "sonner"
 
-const LIVE_ROUTES = new Set(["/aria", "/notes", "/journal", "/analytics"])
+const LIVE_ROUTES = new Set(["/aria", "/notes", "/journal", "/analytics", "/settings"])
 
 type MoreMenuProps = {
   open: boolean
