@@ -163,9 +163,14 @@ export function AriaScreen() {
   const [thinking, setThinking] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const didMount = useRef(false)
 
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: "smooth" })
+    if (!didMount.current) {
+      didMount.current = true
+      return
+    }
+    scrollRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
   }, [messages, thinking])
 
   const send = (text: string) => {
