@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import {
   Moon,
@@ -46,12 +46,6 @@ const MotionSection = ({
   </motion.section>
 )
 
-const todayDate = new Date().toLocaleDateString("en-US", {
-  weekday: "long",
-  month: "long",
-  day: "numeric",
-})
-
 export function HomeDashboard({ userName = "Alex" }: { userName?: string }) {
   return (
     <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
@@ -69,6 +63,18 @@ export function HomeDashboard({ userName = "Alex" }: { userName?: string }) {
 /* 1. AI Daily Insight ----------------------------------------------------- */
 
 function AiInsightCard({ userName }: { userName: string }) {
+  const [todayDate, setTodayDate] = useState("")
+
+  useEffect(() => {
+    setTodayDate(
+      new Date().toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      }),
+    )
+  }, [])
+
   return (
     <MotionSection>
       <div className="rounded-3xl bg-gradient-to-br from-primary via-accent to-primary p-px glow-primary">
