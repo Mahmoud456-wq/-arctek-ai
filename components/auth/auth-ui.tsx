@@ -3,7 +3,7 @@
 import type React from "react"
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { Eye, EyeOff, Sparkles } from "lucide-react"
+import { Eye, EyeOff, Sparkles, AlertCircle, Settings2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 /** Full-screen ambient dark background with purple + cyan glows and a grid overlay. */
@@ -140,25 +140,71 @@ export function OrDivider({ label = "or continue with" }: { label?: string }) {
   )
 }
 
-export function SocialButtons({ onProvider }: { onProvider: (p: string) => void }) {
+export function SocialButtons({
+  onProvider,
+  loadingProvider = null,
+}: {
+  onProvider: (p: string) => void
+  loadingProvider?: string | null
+}) {
+  const busy = loadingProvider !== null
   return (
     <div className="space-y-2.5">
       <button
         type="button"
+        disabled={busy}
         onClick={() => onProvider("Google")}
-        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/10 bg-white/5 py-3 text-sm font-medium transition-colors hover:bg-white/10"
+        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/10 bg-white/5 py-3 text-sm font-medium transition-colors hover:bg-white/10 disabled:opacity-60"
       >
-        <GoogleIcon className="h-[18px] w-[18px]" />
+        {loadingProvider === "Google" ? (
+          <span
+            className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-foreground"
+            aria-hidden="true"
+          />
+        ) : (
+          <GoogleIcon className="h-[18px] w-[18px]" />
+        )}
         Continue with Google
       </button>
       <button
         type="button"
+        disabled={busy}
         onClick={() => onProvider("Apple")}
-        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/10 bg-white/5 py-3 text-sm font-medium transition-colors hover:bg-white/10"
+        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/10 bg-white/5 py-3 text-sm font-medium transition-colors hover:bg-white/10 disabled:opacity-60"
       >
         <AppleIcon className="h-[18px] w-[18px]" />
         Continue with Apple
       </button>
+    </div>
+  )
+}
+
+/** Inline, user-friendly error banner for auth failures. */
+export function AuthErrorBanner({ message }: { message: string }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      role="alert"
+      className="flex items-start gap-2.5 rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-3 text-sm text-destructive"
+    >
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <span className="text-pretty">{message}</span>
+    </motion.div>
+  )
+}
+
+/** Shown when Firebase env vars are missing so the app never crashes. */
+export function FirebaseSetupNotice() {
+  return (
+    <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-3 text-sm text-amber-300">
+      <Settings2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+      <div className="text-pretty">
+        <p className="font-semibold">Firebase not configured</p>
+        <p className="mt-0.5 text-amber-300/80">
+          Add your Firebase environment variables in Project Settings to enable sign-in.
+        </p>
+      </div>
     </div>
   )
 }

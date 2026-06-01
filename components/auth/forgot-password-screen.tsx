@@ -4,28 +4,37 @@ import { useState } from "react"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { Mail, ArrowLeft, MailCheck } from "lucide-react"
-import { AuthBackground, BrandMark, AuthField, SubmitButton } from "./auth-ui"
+import { useAuth } from "@/lib/auth-context"
+import {
+  AuthBackground,
+  BrandMark,
+  AuthField,
+  SubmitButton,
+  AuthErrorBanner,
+  FirebaseSetupNotice,
+} from "./auth-ui"
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function ForgotPasswordScreen() {
+  const { resetPassword, error: authError, clearError, configured } = useAuth()
   const [email, setEmail] = useState("")
   const [error, setError] = useState<string>()
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    clearError()
     if (!EMAIL_RE.test(email)) {
       setError("Enter a valid email address")
       return
     }
     setError(undefined)
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
-      setSent(true)
-    }, 1100)
+    const ok = await resetPassword(email)
+    setLoading(false)
+    if (ok) setSent(true)
   }
 
   return (

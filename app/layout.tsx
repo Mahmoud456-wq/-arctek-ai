@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Toaster } from "@/components/ui/sonner"
+import { AuthProvider } from "@/lib/auth-context"
+import { AuthGate } from "@/components/auth/auth-gate"
 import "./globals.css"
 
 const inter = Inter({
@@ -35,7 +37,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`dark ${inter.variable}`}>
       <body className="font-sans antialiased">
-        {children}
+        <AuthProvider>
+          <AuthGate>{children}</AuthGate>
+        </AuthProvider>
         <Toaster
           position="top-center"
           theme="dark"

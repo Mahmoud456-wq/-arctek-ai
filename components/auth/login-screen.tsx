@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
 import { Mail, Lock } from "lucide-react"
 import { toast } from "sonner"
+import { useAuth } from "@/lib/auth-context"
 import {
   AuthBackground,
   BrandMark,
@@ -13,19 +14,24 @@ import {
   SubmitButton,
   OrDivider,
   SocialButtons,
+  AuthErrorBanner,
+  FirebaseSetupNotice,
 } from "./auth-ui"
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function LoginScreen() {
   const router = useRouter()
+  const { signInWithEmail, signInWithGoogle, error, clearError, configured } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({})
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    clearError()
     const next: typeof errors = {}
     if (!EMAIL_RE.test(email)) next.email = "Enter a valid email address"
     if (password.length < 6) next.password = "Password must be at least 6 characters"
@@ -33,11 +39,27 @@ export function LoginScreen() {
     if (Object.keys(next).length > 0) return
 
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
+    const ok = await signInWithEmail(email, password)
+    setLoading(false)
+    if (ok) {
       toast.success("Welcome back!")
-      router.push("/")
-    }, 1100)
+      router.replace("/")
+    }
+  }
+
+  const handleProvider = async (provider: string) => {
+    if (provider !== "Google") {
+      toast(`${provider} sign-in is coming soon`)
+      return
+    }
+    clearError()
+    setGoogleLoading(true)
+    const ok = await signInWithGoogle()
+    setGoogleLoading(false)
+    if (ok) {
+      toast.success("Welcome back!")
+      router.replace("/")
+    }
   }
 
   return (
@@ -51,6 +73,8 @@ export function LoginScreen() {
         onSubmit={submit}
         className="glass mt-8 space-y-4 rounded-3xl p-6"
       >
+        {!configured && <FirebaseSetupNotice />}
+        {error && <AuthErrorBanner message={error} />}
         <AuthField
           icon={Mail}
           type="email"
@@ -83,7 +107,7 @@ export function LoginScreen() {
         <SubmitButton loading={loading}>{loading ? "Signing in..." : "Sign In"}</SubmitButton>
 
         <OrDivider />
-        <SocialButtons onProvider={(p) => toast(`Continue with ${p}`)} />
+        <SocialButtons onProvider={handleProvider} loadingProvider={googleLoading ? "Google" : null} />
       </motion.form>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
