@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { useRouter } from "next/navigation"
+import { useAuth } from "@/lib/auth-context"
 import {
   ArrowLeft,
   Settings,
@@ -55,11 +56,31 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 ]
 
 const QUICK_ACTIONS = [
-  "Build my schedule",
-  "Analyze my week",
-  "Improve my habits",
-  "Sleep tips",
-  "Motivate me",
+  {
+    label: "Build my schedule",
+    prompt:
+      "Based on my tasks and sleep data, build an optimized schedule for today. Consider when I'm most productive and factor in breaks.",
+  },
+  {
+    label: "Analyze my week",
+    prompt:
+      "Analyze my productivity, sleep, and habits this week and give me insights about patterns, improvements, and wins.",
+  },
+  {
+    label: "Improve my habits",
+    prompt:
+      "Look at my habit completion rates and suggest which 2-3 habits I should focus on to see the most impact.",
+  },
+  {
+    label: "Sleep tips",
+    prompt:
+      "Based on my sleep patterns, give me 3 specific, actionable tips to improve my sleep quality and consistency.",
+  },
+  {
+    label: "Motivate me",
+    prompt:
+      "Give me a personalized motivational message based on my recent progress, challenges, and achievements.",
+  },
 ]
 
 const TODAY_SUMMARY = [
@@ -158,6 +179,7 @@ function now() {
 
 export function AriaScreen() {
   const router = useRouter()
+  const { user } = useAuth()
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES)
   const [input, setInput] = useState("")
   const [thinking, setThinking] = useState(false)
@@ -173,9 +195,10 @@ export function AriaScreen() {
     scrollRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
   }, [messages, thinking])
 
-  const send = (text: string) => {
+  const send = async (text: string) => {
     const trimmed = text.trim()
-    if (!trimmed) return
+    if (!trimmed || thinking) return
+
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: "user",
@@ -185,13 +208,91 @@ export function AriaScreen() {
     setMessages((prev) => [...prev, userMsg])
     setInput("")
     setThinking(true)
-    window.setTimeout(() => {
+
+    try {
+      console.log("[v0] ARIA: Sending message to API")
+
+      // Prepare user context
+      const userContext = {
+        userName: user?.displayName || "User",
+        todayStats: {
+          sleepScore: 72,
+          productivityScore: 85,
+          habitsCompleted: 4,
+          habitsTotal: 6,
+          tasksCompleted: 2,
+          tasksTotal: 5,
+        },
+        currentTime: new Date().toISOString(),
+      }
+
+      // Create aria message with streaming text
+      const ariaMsg: ChatMessage = {
+        id: `a-${Date.now()}`,
+        role: "aria",
+        text: "",
+        time: now(),
+      }
+      setMessages((prev) => [...prev, ariaMsg])
+
+      const response = await fetch("/api/aria", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: messages.map((m) => ({
+            role: m.role === "aria" ? "assistant" : "user",
+            content: m.text,
+          })),
+          userContext,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error("ARIA API failed")
+      }
+
+      if (!response.body) {
+        throw new Error("No response body")
+      }
+
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let fullText = ""
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        const chunk = decoder.decode(value, { stream: true })
+        fullText += chunk
+
+        // Update the aria message with streaming text
+        setMessages((prev) => {
+          const updated = [...prev]
+          const lastMsg = updated[updated.length - 1]
+          if (lastMsg && lastMsg.role === "aria") {
+            lastMsg.text = fullText
+          }
+          return updated
+        })
+      }
+
+      console.log("[v0] ARIA: Message complete")
+    } catch (error) {
+      console.error("[v0] ARIA error:", error)
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id.startsWith("a-") && m.text === ""
+            ? {
+                ...m,
+                text: "ARIA is unavailable right now. Try again.",
+              }
+            : m,
+        ),
+      )
+    } finally {
       setThinking(false)
-      setMessages((prev) => [
-        ...prev,
-        { id: `a-${Date.now()}`, role: "aria", text: ariaReply(trimmed), time: now() },
-      ])
-    }, 1400)
+    }
   }
 
   return (
@@ -553,12 +654,12 @@ function ChatInput({
       <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4">
         {QUICK_ACTIONS.map((q) => (
           <button
-            key={q}
+            key={q.label}
             type="button"
-            onClick={() => onQuick(q)}
+            onClick={() => onQuick(q.prompt)}
             className="flex-shrink-0 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
           >
-            {q}
+            {q.label}
           </button>
         ))}
       </div>
