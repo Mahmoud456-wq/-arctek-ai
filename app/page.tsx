@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { Repeat } from "lucide-react"
+import { useAuth } from "@/lib/auth-context"
 import { AppHeader } from "@/components/app-header"
 import { BottomNav } from "@/components/bottom-nav"
 import { MoreMenu } from "@/components/more-menu"
@@ -16,11 +17,13 @@ import { FocusScreen } from "@/components/focus-screen"
 import { primaryNav } from "@/lib/navigation"
 import { toast } from "sonner"
 
-const USER = { name: "Alex", email: "alex@arctek.ai" }
-
 export default function Page() {
+  const { user } = useAuth()
   const [activeTab, setActiveTab] = useState("home")
   const [menuOpen, setMenuOpen] = useState(false)
+
+  const userName = user?.displayName || "Alex"
+  const userEmail = user?.email || "alex@arctek.ai"
 
   const handleTabChange = (id: string) => {
     if (id === "more") {
@@ -33,7 +36,7 @@ export default function Page() {
   return (
     <div className="relative mx-auto flex min-h-screen w-full max-w-md flex-col">
       <AppHeader
-        userName={USER.name}
+        userName={userName}
         notificationCount={3}
         onOpenNotifications={() => toast("No new notifications")}
         onOpenProfile={() => setMenuOpen(true)}
@@ -50,7 +53,7 @@ export default function Page() {
               transition={{ duration: 0.25 }}
             >
               {activeTab === "home" ? (
-                <HomeDashboard userName={USER.name} />
+                <HomeDashboard userName={userName} />
               ) : activeTab === "tasks" ? (
                 <TasksScreen />
               ) : activeTab === "habits" ? (
@@ -72,8 +75,8 @@ export default function Page() {
       <MoreMenu
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        userName={USER.name}
-        userEmail={USER.email}
+        userName={userName}
+        userEmail={userEmail}
       />
     </div>
   )

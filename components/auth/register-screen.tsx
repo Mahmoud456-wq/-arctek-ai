@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
 import { User, Mail, Lock, Check, Sparkles, ArrowRight, ArrowLeft, Clock } from "lucide-react"
 import { toast } from "sonner"
+import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
 import {
   AuthBackground,
@@ -14,6 +15,8 @@ import {
   SubmitButton,
   OrDivider,
   SocialButtons,
+  AuthErrorBanner,
+  FirebaseSetupNotice,
 } from "./auth-ui"
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -43,6 +46,8 @@ const GOALS = [
 ]
 
 export function RegisterScreen() {
+  const router = useRouter()
+  const { signUpWithEmail, signInWithGoogle, error: authError, clearError, configured } = useAuth()
   const [phase, setPhase] = useState<"form" | "onboarding">("form")
 
   // form state
@@ -52,11 +57,13 @@ export function RegisterScreen() {
   const [confirm, setConfirm] = useState("")
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
+  const [googleLoading, setGoogleLoading] = useState(false)
 
   const strength = scorePassword(password)
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    clearError()
     const next: Record<string, string> = {}
     if (name.trim().length < 2) next.name = "Enter your full name"
     if (!EMAIL_RE.test(email)) next.email = "Enter a valid email address"
@@ -66,10 +73,23 @@ export function RegisterScreen() {
     if (Object.keys(next).length > 0) return
 
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
-      setPhase("onboarding")
-    }, 1100)
+    const ok = await signUpWithEmail(email, password, name)
+    setLoading(false)
+    if (ok) setPhase("onboarding")
+  }
+
+  const handleProvider = async (provider: string) => {
+    if (provider !== "Google") {
+      toast(`${provider} sign-up is coming soon`)
+      return
+    }
+    clearError()
+    setGoogleLoading(true)
+    const ok = await signInWithGoogle()
+    setGoogleLoading(false)
+    if (ok) {
+      router.replace("/")
+    }
   }
 
   if (phase === "onboarding") {
@@ -89,6 +109,8 @@ export function RegisterScreen() {
         onSubmit={submit}
         className="glass mt-7 space-y-4 rounded-3xl p-6"
       >
+        {!configured && <FirebaseSetupNotice />}
+        {authError && <AuthErrorBanner message={authError} />}
         <div className="text-center">
           <h2 className="text-lg font-bold tracking-tight">Create Account</h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -166,7 +188,7 @@ export function RegisterScreen() {
         </SubmitButton>
 
         <OrDivider label="or sign up with" />
-        <SocialButtons onProvider={(p) => toast(`Sign up with ${p}`)} />
+        <SocialButtons onProvider={handleProvider} loadingProvider={googleLoading ? "Google" : null} />
       </motion.form>
     </AuthBackground>
   )
@@ -176,8 +198,9 @@ export function RegisterScreen() {
 
 function Onboarding({ initialName }: { initialName: string }) {
   const router = useRouter()
+  const { user } = useAuth()
   const [step, setStep] = useState(0)
-  const [name, setName] = useState(initialName)
+  const [wakeTime, setWakeTime] = useState("07:00")
   const [goals, setGoals] = useState<string[]>([])
   const [wake, setWake] = useState("06:30")
 
@@ -353,8 +376,7 @@ function Onboarding({ initialName }: { initialName: string }) {
           <SubmitButton
             type="button"
             onClick={() => {
-              toast.success("You're all set!")
-              router.push("/")
+              router.replace("/")
             }}
           >
             Let&apos;s get started

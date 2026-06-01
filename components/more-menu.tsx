@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { useRouter } from "next/navigation"
 import { LogOut, ChevronRight, X } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { useAuth } from "@/lib/auth-context"
 import { moreMenuNav } from "@/lib/navigation"
 import { toast } from "sonner"
 
@@ -18,6 +19,7 @@ type MoreMenuProps = {
 
 export function MoreMenu({ open, onClose, userName, userEmail }: MoreMenuProps) {
   const router = useRouter()
+  const { signOut } = useAuth()
   return (
     <AnimatePresence>
       {open && (
@@ -100,8 +102,9 @@ export function MoreMenu({ open, onClose, userName, userEmail }: MoreMenuProps) 
 
             <button
               type="button"
-              onClick={() => {
-                toast.success("Signed out")
+              onClick={async () => {
+                await signOut()
+                router.replace("/login")
                 onClose()
               }}
               className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/20"

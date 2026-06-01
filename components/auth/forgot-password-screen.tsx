@@ -74,6 +74,8 @@ export function ForgotPasswordScreen() {
             onSubmit={submit}
             className="glass mt-8 space-y-4 rounded-3xl p-6"
           >
+            {!configured && <FirebaseSetupNotice />}
+            {(error || authError) && <AuthErrorBanner message={error || authError || ""} />}
             <div className="text-center">
               <h2 className="text-lg font-bold tracking-tight">Reset password</h2>
               <p className="mt-1 text-sm text-muted-foreground text-pretty">
