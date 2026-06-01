@@ -105,11 +105,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    console.log("[v0] AuthProvider mount - isFirebaseConfigured:", isFirebaseConfigured)
     if (!isFirebaseConfigured || !auth) {
+      console.log("[v0] Firebase not configured, setting error")
       setLoading(false)
       return
     }
+    console.log("[v0] Firebase configured, setting up auth listener")
     const unsub = onAuthStateChanged(auth, (u) => {
+      console.log("[v0] Auth state changed, user:", u?.email ?? "null")
       setUser(u)
       setLoading(false)
     })
@@ -119,7 +123,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     const guard = () => {
       if (!isFirebaseConfigured || !auth) {
-        setError(NOT_CONFIGURED_MESSAGE)
+        console.log("[v0] Guard: Firebase not configured")
+        // Don't set error here - only set it when user tries to sign in
         return false
       }
       return true
@@ -130,44 +135,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       configured: isFirebaseConfigured,
-      clearError: () => setError(null),
+      clearError: () => {
+        console.log("[v0] Clearing error")
+        setError(null)
+      },
 
       async signInWithEmail(email, password) {
-        if (!guard()) return false
+        if (!guard()) {
+          setError(NOT_CONFIGURED_MESSAGE)
+          return false
+        }
         setError(null)
         try {
+          console.log("[v0] Signing in with email:", email)
           await signInWithEmailAndPassword(auth!, email, password)
+          console.log("[v0] Sign in successful")
           return true
         } catch (e: any) {
-          setError(friendlyError(e?.code ?? ""))
+          const msg = friendlyError(e?.code ?? "")
+          console.log("[v0] Sign in error:", e?.code, "->", msg)
+          setError(msg)
           return false
         }
       },
 
       async signUpWithEmail(email, password, name) {
-        if (!guard()) return false
+        if (!guard()) {
+          setError(NOT_CONFIGURED_MESSAGE)
+          return false
+        }
         setError(null)
         try {
+          console.log("[v0] Creating account:", email)
           const cred = await createUserWithEmailAndPassword(auth!, email, password)
+          console.log("[v0] Account created, updating profile")
           if (name) await updateProfile(cred.user, { displayName: name })
           await createUserProfile(cred.user, name)
+          console.log("[v0] Sign up successful")
           return true
         } catch (e: any) {
-          setError(friendlyError(e?.code ?? ""))
+          const msg = friendlyError(e?.code ?? "")
+          console.log("[v0] Sign up error:", e?.code, "->", msg, e?.message)
+          setError(msg)
           return false
         }
       },
 
       async signInWithGoogle() {
-        if (!guard()) return false
+        if (!guard()) {
+          setError(NOT_CONFIGURED_MESSAGE)
+          return false
+        }
         setError(null)
         try {
+          console.log("[v0] Starting Google sign in")
           const provider = new GoogleAuthProvider()
           const cred = await signInWithPopup(auth!, provider)
           await createUserProfile(cred.user, cred.user.displayName ?? "")
+          console.log("[v0] Google sign in successful")
           return true
         } catch (e: any) {
-          setError(friendlyError(e?.code ?? ""))
+          const msg = friendlyError(e?.code ?? "")
+          console.log("[v0] Google sign in error:", e?.code, "->", msg)
+          setError(msg)
           return false
         }
       },

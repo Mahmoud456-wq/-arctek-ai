@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
@@ -59,10 +59,17 @@ export function RegisterScreen() {
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
 
+  // Clear error on mount
+  useEffect(() => {
+    console.log("[v0] RegisterScreen mounted, clearing error")
+    clearError()
+  }, [clearError])
+
   const strength = scorePassword(password)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    console.log("[v0] Register form submitted")
     clearError()
     const next: Record<string, string> = {}
     if (name.trim().length < 2) next.name = "Enter your full name"
@@ -70,12 +77,21 @@ export function RegisterScreen() {
     if (password.length < 6) next.password = "Password must be at least 6 characters"
     if (confirm !== password) next.confirm = "Passwords do not match"
     setErrors(next)
-    if (Object.keys(next).length > 0) return
+    if (Object.keys(next).length > 0) {
+      console.log("[v0] Validation errors:", next)
+      return
+    }
 
+    console.log("[v0] Validation passed, creating account")
     setLoading(true)
     const ok = await signUpWithEmail(email, password, name)
     setLoading(false)
-    if (ok) setPhase("onboarding")
+    if (ok) {
+      console.log("[v0] Sign up successful, moving to onboarding")
+      setPhase("onboarding")
+    } else {
+      console.log("[v0] Sign up failed")
+    }
   }
 
   const handleProvider = async (provider: string) => {
@@ -83,12 +99,16 @@ export function RegisterScreen() {
       toast(`${provider} sign-up is coming soon`)
       return
     }
+    console.log("[v0] Google sign up initiated")
     clearError()
     setGoogleLoading(true)
     const ok = await signInWithGoogle()
     setGoogleLoading(false)
     if (ok) {
+      console.log("[v0] Google sign up successful")
       router.replace("/")
+    } else {
+      console.log("[v0] Google sign up failed")
     }
   }
 
